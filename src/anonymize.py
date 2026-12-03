@@ -90,6 +90,11 @@ def public_value(row: dict, field: dict) -> str:
     return value
 
 
+def hidden_terms(members: list, column: str) -> set:
+    """The values to hide from published text: each value, and each part of a "; "-joined list."""
+    return {part.strip() for m in members if m.get(column) for part in str(m[column]).split("; ") if part.strip()}
+
+
 def hide_terms(text: str, terms, replacement: str) -> str:
     for term in sorted(terms, key=len, reverse=True):
         text = re.sub(rf"(?<![\w-]){re.escape(term)}(?![\w-])", replacement, text)
@@ -221,7 +226,7 @@ def main(vertical: str, metro_path: str) -> None:
         lead = members[0]
         alias = f"Account {int(lead['group_rank']):04d}"
         words = identifying_words(members, generic, place_words)
-        hidden = [(f["placeholder"], {m[f["from"]] for m in members if m.get(f["from"])})
+        hidden = [(f["placeholder"], hidden_terms(members, f["from"]))
                   for f in public_cfg["fields"] if f.get("hide_in_text")]
 
         def clean(text):

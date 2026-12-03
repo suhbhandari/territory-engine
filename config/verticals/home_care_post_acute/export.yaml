@@ -51,6 +51,7 @@ targets:
       - {header: Locations In Group, value: "{group_size}"}
       - {header: Open Roles In Area, value: "{jobs_total}"}
       - {header: Hiring System, value: "{jobs_ats}"}
+      - {header: Website Vendors, value: "{vendors_found}"}
       - {header: Hiring Check Status, value: "{jobs_status}"}
       - {header: Careers Page, value: "{jobs_source_url}"}
       - {header: Agency Type, value: "{license_type}"}
@@ -137,6 +138,10 @@ hubspot:
        value: {public: "{type}", raw: "{license_type}"}}
     - {name: territory_years_registered, label: Years Registered, type: number, field_type: number,
        value: {public: "{years_registered}", raw: "{npi_age_years}"}}
+    # Vendor names are hidden in the public build (public.yaml), so this is filled from
+    # the private file only. Run `make hubspot-setup` once to create it before a raw push.
+    - {name: territory_website_vendors, label: Website Vendors, type: string, field_type: text,
+       value: {raw: "{vendors_found}"}}
     - {name: territory_hiring_status, label: Hiring Check Status, type: string, field_type: text,
        value: {public: "{hiring_status}", raw: "{jobs_status}"}}
     - {name: territory_open_roles, label: Open Roles In Area, type: string, field_type: text,

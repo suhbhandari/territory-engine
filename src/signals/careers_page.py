@@ -29,22 +29,15 @@ never fetched. robots.txt is honoured and requests to one host are spaced out.
 import json
 import re
 import threading
-import time
 from collections import defaultdict
-from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
-from urllib.robotparser import RobotFileParser
 
-import requests
+from src.signals import web
+from src.signals.web import Unreachable as _Unreachable
+from src.signals.web import base_domain as _base_domain
+from src.signals.web import norm as _norm
 
-from src.signals.online import require_online
-
-_UA = "territory-engine/1.0 (account research; honours robots.txt)"
-_HEADERS = {"User-Agent": _UA, "Accept": "text/html,application/json;q=0.9,*/*;q=0.5"}
-_TIMEOUT = 12
-_HOST_DELAY = 1.5
 _MAX_PAGES = 6
-_MAX_BYTES = 3_000_000
 _FEED_PAGE_LIMIT = 60
 _SAMPLE_SIZE = 5
 
@@ -104,15 +97,8 @@ _STATE_NAMES = {
     "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
 }
 
-_host_locks = defaultdict(threading.Lock)
-_host_last = {}
-_robots = {}
 _site_locks = defaultdict(threading.Lock)
 _site_cache = {}
-
-
-class _Unreachable(Exception):
-    pass
 
 
 def fetch(account: dict, params: dict) -> dict:
@@ -321,40 +307,9 @@ def _in_area(location: str, account: dict) -> bool:
     return bool(city) and city.lower() in location.lower()
 
 
-class _LinkParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.links = []
-        self._href = None
-        self._text = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == "a" and attrs.get("href"):
-            self._href = attrs["href"]
-            self._text = []
-        elif tag in ("frame", "iframe") and attrs.get("src"):
-            self.links.append((attrs["src"], attrs.get("name") or attrs.get("title") or ""))
-
-    def handle_data(self, data):
-        if self._href is not None:
-            self._text.append(data)
-
-    def handle_endtag(self, tag):
-        if tag == "a" and self._href is not None:
-            self.links.append((self._href, " ".join(self._text)))
-            self._href = None
-
-
 def _career_links(page_url: str, html: str, base: str, seen: set) -> list:
-    parser = _LinkParser()
-    try:
-        parser.feed(html)
-    except Exception:
-        return []
-
     scored = {}
-    for href, text in parser.links:
+    for href, text in web.links(html):
         if href.startswith(("mailto:", "tel:", "javascript:", "#")):
             continue
         link = urljoin(page_url, href).split("#")[0]
@@ -375,58 +330,9 @@ def _career_links(page_url: str, html: str, base: str, seen: set) -> list:
     return sorted(scored, key=scored.get)
 
 
-def _base_domain(url: str) -> str:
-    return ".".join(urlparse(url).netloc.lower().split(":")[0].split(".")[-2:])
-
-
-def _norm(url: str) -> str:
-    p = urlparse(url)
-    return p.netloc.lower().replace("www.", "") + p.path.rstrip("/") + ("?" + p.query if p.query else "")
-
-
-def _allowed(url: str) -> bool:
-    parsed = urlparse(url)
-    root = f"{parsed.scheme}://{parsed.netloc}"
-    if root not in _robots:
-        rp = RobotFileParser()
-        try:
-            resp = requests.get(root + "/robots.txt", headers=_HEADERS, timeout=_TIMEOUT)
-            rp.parse(resp.text.splitlines() if resp.status_code == 200 else [])
-        except requests.RequestException:
-            rp.parse([])
-        _robots[root] = rp
-    return _robots[root].can_fetch(_UA, url)
-
-
-def _request(method: str, url: str, **kwargs):
-    host = urlparse(url).netloc
-    with _host_locks[host]:
-        if not _allowed(url):
-            raise PermissionError(f"robots.txt disallows {url}")
-        wait = _host_last.get(host, 0) + _HOST_DELAY - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        try:
-            return requests.request(method, url, headers=_HEADERS, timeout=_TIMEOUT, **kwargs)
-        finally:
-            _host_last[host] = time.monotonic()
-
-
 def _get_page(url: str):
-    try:
-        resp = _request("GET", url, allow_redirects=True, stream=True)
-        if resp.status_code >= 400:
-            raise _Unreachable(f"{resp.status_code} for {url}")
-        if "html" not in resp.headers.get("Content-Type", "html"):
-            raise _Unreachable(f"not html: {url}")
-        body = resp.raw.read(_MAX_BYTES, decode_content=True)
-        return resp.url, body.decode(resp.encoding or "utf-8", errors="ignore")
-    except requests.RequestException as exc:
-        require_online()  # raises if our own connection is down, so this is retried, not saved
-        raise _Unreachable(f"{type(exc).__name__} for {url}") from exc
+    return web.get_page(url)
 
 
 def _get_json(url: str, body=None):
-    resp = _request("POST" if body is not None else "GET", url, json=body)
-    resp.raise_for_status()
-    return resp.json()
+    return web.get_json(url, body)

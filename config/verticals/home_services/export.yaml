@@ -31,6 +31,7 @@ targets:
       - {header: Technician Roles, value: "{jobs_technician}"}
       - {header: Open Roles In Area, value: "{jobs_total}"}
       - {header: Hiring System, value: "{jobs_ats}"}
+      - {header: Website Vendors, value: "{vendors_found}"}
       - {header: Hiring Check Status, value: "{jobs_status}"}
       - {header: Careers Page, value: "{jobs_source_url}"}
       - {header: Maps Category, value: "{license_type}"}

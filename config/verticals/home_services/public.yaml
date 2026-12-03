@@ -9,6 +9,13 @@ fields:
     publish: hidden
     hide_in_text: true
     placeholder: "[hiring system]"
+  # Vendors seen on the account's website: hidden like the hiring system, and each name
+  # is removed from published text.
+  - key: website_vendors
+    from: vendors_found
+    publish: hidden
+    hide_in_text: true
+    placeholder: "[vendor]"
   - {key: open_roles, from: jobs_total, publish: band, column: true, label: Open roles, unknown: unknown, sort: true}
   - key: hiring_status
     from: jobs_status

@@ -2,7 +2,7 @@ import pytest
 import requests
 
 from src import enrich
-from src.signals import careers_page, http_check, online
+from src.signals import careers_page, http_check, online, web
 
 
 def fail(*a, **k):
@@ -29,7 +29,8 @@ def test_our_connection_down_raises_so_the_account_is_retried(monkeypatch):
 
 def test_careers_page_raises_instead_of_saving_unreachable_when_offline(monkeypatch):
     monkeypatch.setattr(online.requests, "head", fail)
-    monkeypatch.setattr(careers_page, "_request", fail)
+    monkeypatch.setattr(web, "request", fail)
+    monkeypatch.setattr(web, "_page_cache", web.OrderedDict())
     monkeypatch.setattr(careers_page, "_site_cache", {})
     with pytest.raises(online.Offline):
         careers_page.fetch({"website": "x.example"}, {"role_keywords": {}})

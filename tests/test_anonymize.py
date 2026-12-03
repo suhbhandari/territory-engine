@@ -83,3 +83,12 @@ def test_counts_are_banded_but_an_alias_number_is_not():
     assert band_counts("I saw Account 0001 has 7 open roles.") == "I saw Account 0001 has 5-19 open roles."
     assert band_counts("Account 0012-2 lists 3 open roles") == "Account 0012-2 lists 1-4 open roles"
     assert band_counts("lists 9 open roles, all 7 located in AZ") == "lists 5-19 open roles, all 5-19 located in AZ"
+
+
+def test_each_name_in_a_listed_value_is_hidden():
+    from src.anonymize import hidden_terms, hide_terms
+
+    members = [{"v": "Acme; Bolt Pay"}, {"v": ""}, {"v": "Chatty"}]
+    terms = hidden_terms(members, "v")
+    assert terms == {"Acme", "Bolt Pay", "Chatty"}
+    assert hide_terms("Links to Bolt Pay and Acme.", terms, "[vendor]") == "Links to [vendor] and [vendor]."

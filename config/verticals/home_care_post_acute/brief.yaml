@@ -12,6 +12,10 @@ tiers: [A, B]
 # the scored-list column holding the date that data was collected, printed as "checked <date>".
 # discovered_at is filled by discover runs from 2026-10-12 on; it is blank for older data.
 sources:
+  vendors:
+    label: "Company website (vendor links)"
+    url: "{vendors_evidence_url}"
+    date_column: signals_fetched_at
   registry:
     label: "NPPES NPI Registry record {entity_id}"
     url: "https://npiregistry.cms.hhs.gov/provider-view/{entity_id}"
@@ -51,6 +55,13 @@ title_case_columns: [address]
 hedges: ["which suggests", "suggests", "suggesting", "likely", "appears to", "appear to",
          "indicates", "indicating", "implies", "implying", "points to", "presumably", "probably"]
 claim_words:
+  # Whether or when it bought anything. A link on a website shows neither.
+  - switched
+  - switching
+  - bought
+  - purchased
+  - contract
+  - renewal
   # How often, or whether it is happening now. A page checked once cannot show either.
   - ongoing
   - continuous
@@ -135,6 +146,9 @@ facts:
   - text: "Its website has no careers or jobs page that we could find."
     when: {column: jobs_status, op: eq, value: no_careers_page}
     source: website
+  - text: "Its website links to or embeds software from: {vendors_found}. This shows a link on the page when it was checked, not how the business uses that software."
+    when: {column: vendors_status, op: eq, value: detected}
+    source: vendors
 
 # Written into the brief by code, not by the model.
 unknowns:
@@ -155,3 +169,8 @@ unknowns:
   - text: "Headcount, client census, revenue and payer mix: no source for these is in the engine."
   - text: "Decision-maker names and titles: not collected."
   - text: "Software currently used for scheduling, compliance or onboarding: not collected."
+    when: {column: vendors_status, op: blank}
+  - text: "Software currently used: its website links to the vendors listed, but how much they are used, since when, and on what contract terms is not known."
+    when: {column: vendors_status, op: eq, value: detected}
+  - text: "Software currently used: no vendor on our list was seen on its website. It may still use one that the website does not link to."
+    when: {column: vendors_status, op: eq, value: none_found}

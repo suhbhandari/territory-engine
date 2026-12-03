@@ -9,6 +9,10 @@ price_per_mtok: {input: 4.00, output: 20.00}
 tiers: [A, B]
 
 sources:
+  vendors:
+    label: "Company website (vendor links)"
+    url: "{vendors_evidence_url}"
+    date_column: signals_fetched_at
   listing:
     label: "Google Maps listing"
     url: "https://www.google.com/maps/place/?q=place_id:{entity_id}"
@@ -35,6 +39,13 @@ title_case_columns: [address]
 hedges: ["which suggests", "suggests", "suggesting", "likely", "appears to", "appear to",
          "indicates", "indicating", "implies", "implying", "points to", "presumably", "probably"]
 claim_words:
+  # Whether or when it bought anything. A link on a website shows neither.
+  - switched
+  - switching
+  - bought
+  - purchased
+  - contract
+  - renewal
   - ongoing
   - continuous
   - continually
@@ -106,6 +117,9 @@ facts:
   - text: "Its website has no careers or jobs page that we could find."
     when: {column: jobs_status, op: eq, value: no_careers_page}
     source: website
+  - text: "Its website links to or embeds software from: {vendors_found}. This shows a link on the page when it was checked, not how the business uses that software."
+    when: {column: vendors_status, op: eq, value: detected}
+    source: vendors
 
 # Written into the brief by code, not by the model.
 unknowns:
@@ -124,3 +138,7 @@ unknowns:
   - text: "Licence, years in business, headcount, call volume and revenue: no source for these is in the engine for this vertical."
   - text: "How calls are answered today (in-house staff, an answering service, voicemail): not collected."
   - text: "Decision-maker names and titles: not collected."
+  - text: "Software currently used: its website links to the vendors listed, but how much they are used, since when, and on what contract terms is not known."
+    when: {column: vendors_status, op: eq, value: detected}
+  - text: "Software currently used: no vendor on our list was seen on its website. It may still use one that the website does not link to."
+    when: {column: vendors_status, op: eq, value: none_found}

@@ -32,3 +32,32 @@ def test_changes_new_gone_and_ignored():
 def test_small_moves_inside_a_band_are_not_triggers():
     prev, cur = frame([{"entity_id": "1", "roles": "161"}]), frame([{"entity_id": "1", "roles": "158"}])
     assert compare(prev, cur, CFG).empty
+
+
+VENDOR_CFG = {"watch": [{"column": "vendor_payroll", "label": "Payroll vendor on website",
+                         "require": {"column": "vendors_status", "in": ["detected", "none_found"]},
+                         "blank": "none seen"}],
+              "ignore_values": ["site_unreachable"]}
+
+
+def test_vendor_change_is_one_trigger():
+    prev = frame([{"entity_id": "1", "vendors_status": "detected", "vendor_payroll": "Acme"}])
+    cur = frame([{"entity_id": "1", "vendors_status": "detected", "vendor_payroll": "Bolt Pay"}])
+    out = compare(prev, cur, VENDOR_CFG)
+    assert [(r["what"], r["before"], r["after"]) for r in out.to_dict("records")] == \
+        [("Payroll vendor on website", "Acme", "Bolt Pay")]
+
+
+def test_vendor_appearing_or_going_counts_but_a_failed_read_does_not():
+    prev = frame([{"entity_id": "1", "vendors_status": "none_found", "vendor_payroll": ""},
+                  {"entity_id": "2", "vendors_status": "detected", "vendor_payroll": "Acme"}])
+    cur = frame([{"entity_id": "1", "vendors_status": "detected", "vendor_payroll": "Acme"},
+                 {"entity_id": "2", "vendors_status": "site_unreachable", "vendor_payroll": ""}])
+    out = compare(prev, cur, VENDOR_CFG)
+    assert [(r["entity_id"], r["before"], r["after"]) for r in out.to_dict("records")] == [("1", "none seen", "Acme")]
+
+
+def test_first_run_with_vendors_is_a_baseline_not_a_change():
+    prev = frame([{"entity_id": "1"}])
+    cur = frame([{"entity_id": "1", "vendors_status": "detected", "vendor_payroll": "Acme"}])
+    assert compare(prev, cur, VENDOR_CFG).empty

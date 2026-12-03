@@ -61,3 +61,80 @@ signals:
     zip_field: fac_zip
     phone_field: fac_phone
     type_field: fac_desc_short
+
+  site_vendors:
+    module: src.signals.site_vendors
+    uses_website: true
+    description: Which back-office software the account's own website links to or embeds (staff and client logins, scheduling, payroll, training)
+    mode: parallel
+    max_pages: 4
+    # Link texts or path words that lead to first-party pages worth reading: staff and
+    # client logins are where these vendors show up.
+    page_words: [login, log in, portal, employee, caregiver, staff, client, family, payroll, timesheet]
+    categories:
+      agency_management: Agency management and scheduling
+      visit_verification: Visit verification
+      payroll: Payroll
+      training: Caregiver training
+    # Each vendor's `evidence` is a public page where its host name is shown. These were
+    # found by web search on 2026-12-03 and have NOT been opened: the session that wrote
+    # them could not reach the pages. Open each, then set evidence_opened: true. P0 of
+    # docs/spec-buying-signals.md is done only when every entry is opened.
+    # Domains match the host or any subdomain, so agency-specific subdomains are covered.
+    vendors:
+      - name: HHAeXchange
+        category: agency_management
+        domains: [hhaexchange.com]
+        evidence: https://knowledge.hhaexchange.com/provider/Content/Documentation/Mobile/Mobi-CG-UW-Log-in-Page-P.htm
+        evidence_opened: false
+      - name: WellSky Personal Care
+        category: agency_management
+        # Formerly ClearCare; its login host kept the old name.
+        domains: [clearcareonline.com]
+        # An agency's own login instructions (app.clearcareonline.com).
+        evidence: https://www.homeinstead.com/contentassets/d9261b6236064fd8896eccac6d36f17e/clearcare-login-instructions-2021.pdf
+        evidence_opened: false
+      - name: AxisCare
+        category: agency_management
+        domains: [axiscare.com]
+        # An agency's own caregiver guide, hosted on its site.
+        evidence: https://www.amadaseniorcare.com/colorado-springs-staffing/wp-content/uploads/sites/147/2021/03/AxisCare-Mobile-Caregiver-Guide.pdf
+        evidence_opened: false
+      - name: AlayaCare
+        category: agency_management
+        domains: [alayacare.com]
+        # An agency's own help article giving its server name (hahus.alayacare.com).
+        evidence: https://support.helpathome.com/hc/en-us/articles/10931551109527
+        evidence_opened: false
+      - name: CareSmartz360
+        category: agency_management
+        domains: [caresmartz360.com]
+        evidence: https://intercom.help/caresmartz/en/articles/1884098-caregiver-portal-overview
+        evidence_opened: false
+      - name: Axxess
+        category: agency_management
+        domains: [axxess.com]
+        evidence: https://www.axxess.com/help/wp-content/uploads/sites/2/2022/01/Home-Care-Mobile-iOS-Manual-November-2021.pdf
+        evidence_opened: false
+      - name: Sandata
+        category: visit_verification
+        domains: [sandata.com]
+        # A state Medicaid guide giving the portal address (evv.sandata.com).
+        evidence: https://dam.assets.ohio.gov/image/upload/medicaid.ohio.gov/Providers/EVV/View-Aggregator-and-Portal-Data-in-Sandata-EVV.pdf
+        evidence_opened: false
+      - name: Viventium
+        category: payroll
+        domains: [viventium.com]
+        evidence: https://viventium.com/industries-home-health-care/
+        evidence_opened: false
+      - name: Paychex Flex
+        category: payroll
+        # The login hosts only, so a link to the vendor's marketing site does not count.
+        domains: [myapps.paychex.com, paychexflex.com]
+        evidence: https://www.paychex.com/security/notice/be-aware-of-fake-paychex-flex-login-pages
+        evidence_opened: false
+      - name: CareAcademy
+        category: training
+        domains: [careacademy.com]
+        evidence: https://careacademy.com/careacademy-features
+        evidence_opened: false

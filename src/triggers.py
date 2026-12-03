@@ -12,6 +12,9 @@ Design:
   - A column the previous run did not have (a signal added since) is skipped, not reported
     as a change for every account
   - Values that mean "could not check" (ignore_values) are not treated as changes
+  - A watch entry can `require` another column to hold one of some values in both runs (for
+    example a status column saying the page was read), so a blank left by a failed check
+    is not reported as a change, and can name what a blank means there (`blank`, default "unknown")
   - A tier change lists, in `because`, each rubric criterion whose points moved, so a change
     caused by a rubric edit (for example a new criterion input) is told apart from a change
     at the account
@@ -50,6 +53,15 @@ def band(value: str, edges: list) -> str:
     return f"{edges[-1]}+"
 
 
+def checked_both_times(require, old, new) -> bool:
+    """A watch entry's `require` ({column, in: [values]}) must hold in both runs, so a column
+    that is blank because a check could not run is not reported as a change."""
+    if not require:
+        return True
+    col, values = require["column"], {str(v) for v in require["in"]}
+    return str(old.get(col, "")) in values and str(new.get(col, "")) in values
+
+
 def latest_snapshot(current_dates: set) -> Path:
     runs = sorted(p for p in (RAW / "runs").iterdir() if (p / "accounts_scored.csv").exists()) if (RAW / "runs").exists() else []
     earlier = [p for p in runs if p.name not in current_dates]
@@ -75,6 +87,8 @@ def compare(previous: pd.DataFrame, current: pd.DataFrame, cfg: dict) -> pd.Data
             col = w["column"]
             if col not in prev.columns or col not in acc:
                 continue
+            if not checked_both_times(w.get("require"), old, acc):
+                continue
             a, b = str(old[col]), str(acc[col])
             if "bands" in w:
                 a, b = band(a, w["bands"]), band(b, w["bands"])
@@ -85,7 +99,8 @@ def compare(previous: pd.DataFrame, current: pd.DataFrame, cfg: dict) -> pd.Data
                 moved = [(c[4:], int(float(old[c] or 0)), int(float(acc[c] or 0))) for c in acc
                          if c.startswith("pts_") and c in prev.columns and str(old[c]) != str(acc[c])]
                 because = "; ".join(f"{name} {after - before:+d}" for name, before, after in moved)
-            rows.append(dict(base, change="changed", what=w["label"], before=a or "unknown", after=b or "unknown",
+            blank = w.get("blank", "unknown")
+            rows.append(dict(base, change="changed", what=w["label"], before=a or blank, after=b or blank,
                              because=because, before_checked=before_date, after_checked=after_date))
     for eid in sorted(set(prev.index) - set(current["entity_id"])):
         old = prev.loc[eid]

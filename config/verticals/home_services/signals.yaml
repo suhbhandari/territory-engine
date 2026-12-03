@@ -45,3 +45,50 @@ signals:
     uses_website: true
     description: Website liveness and SSL as a proxy for tech posture
     mode: parallel
+
+  site_vendors:
+    module: src.signals.site_vendors
+    uses_website: true
+    description: Which field-service, booking and call-handling software the contractor's own website links to or embeds
+    mode: parallel
+    max_pages: 4
+    page_words: [book, schedule, appointment, login, portal, customer, pay]
+    categories:
+      field_service: Field service, booking and dispatch
+      calls_and_chat: Call tracking and web chat
+    # Same evidence rule as the shipped vertical: found by web search on 2026-12-03, NOT
+    # opened yet. Open each, then set evidence_opened: true.
+    vendors:
+      - name: ServiceTitan
+        category: field_service
+        # Its online scheduler loads from embed.scheduler.servicetitan.com.
+        domains: [servicetitan.com]
+        evidence: https://help.servicetitan.com/how-to/part-4-install-scheduling-pro-on-your-website
+        evidence_opened: false
+      - name: Housecall Pro
+        category: field_service
+        domains: [housecallpro.com]
+        evidence: https://help.housecallpro.com/en/articles/11473210-getting-started-with-online-booking
+        evidence_opened: false
+      - name: Jobber
+        category: field_service
+        # Client hub and request forms (clienthub.getjobber.com).
+        domains: [getjobber.com]
+        evidence: https://help.getjobber.com/en/articles/what-do-your-clients-see-in-client-hub/
+        evidence_opened: false
+      - name: Workiz
+        category: field_service
+        domains: [workiz.com]
+        evidence: https://help.workiz.com/hc/en-us/articles/27354906469009
+        evidence_opened: false
+      - name: CallRail
+        category: calls_and_chat
+        # Its number-swap script is installed on every page of the site.
+        domains: [callrail.com]
+        evidence: https://support.callrail.com/hc/en-us/articles/5711709638541
+        evidence_opened: false
+      - name: Podium
+        category: calls_and_chat
+        domains: [podium.com]
+        evidence: https://wordpress.org/plugins/podium/
+        evidence_opened: false

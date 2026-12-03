@@ -6,4 +6,9 @@ watch:
   - {column: jobs_total, label: Open roles in area, bands: [1, 5, 20, 50, 100]}
   - {column: jobs_ats, label: Hiring system}
   - {column: website_live, label: Website responds}
+  # Vendors the account's own website links to or embeds (site_vendors). A change here is
+  # what the page shows now, not a purchase or a contract: label it as such. Compared only
+  # when both runs read the site, so a site that did not answer once is not a change.
+  - {column: vendor_field_service, label: "Field service, booking and dispatch vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
+  - {column: vendor_calls_and_chat, label: "Call tracking and web chat vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
 ignore_values: ["site_unreachable", "robots_disallowed"]

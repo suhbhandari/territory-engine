@@ -9,6 +9,13 @@ watch:
   - {column: jobs_ats, label: Hiring system}
   - {column: website_live, label: Website responds}
   - {column: license_status, label: State licence}
+  # Vendors the account's own website links to or embeds (site_vendors). A change here is
+  # what the page shows now, not a purchase or a contract: label it as such. Compared only
+  # when both runs read the site, so a site that did not answer once is not a change.
+  - {column: vendor_agency_management, label: "Agency management and scheduling vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
+  - {column: vendor_visit_verification, label: "Visit verification vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
+  - {column: vendor_payroll, label: "Payroll vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
+  - {column: vendor_training, label: "Caregiver training vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
 # Changes in these columns from or to these values are not shown: they describe a check
 # that could not run, not a change at the account.
 ignore_values: ["site_unreachable", "robots_disallowed"]
