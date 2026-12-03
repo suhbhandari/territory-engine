@@ -10,6 +10,7 @@ checks_cover:
   - "Public dataset: each published record is searched for that account's own name words, domain, phone number and IDs, and a separate leak test searches every published file for every account's identifiers. A hit fails the build."
 
 not_measured:
+  - "Vendor detection accuracy. The site_vendors signal has not been hand-checked: no sample of its detections, or of the accounts where it found none, has been opened and compared with the live page. Its vendor list was drafted from web search, and the evidence page for each vendor has not been opened yet."
   - "Whether the top tiers are actually the best accounts. No human has labelled a sample, and no meetings-booked or closed-won data exists to test the rubric against."
   - "Reply rates or meetings from the outreach drafts. Nothing has been sent."
   - "Unsupported wording in lowercase, beyond the guessed-claim patterns now checked. A wrong common word, or an inference of a kind not in the claim list, still passes. The claim list was written from one blind grading of 15 briefs, so it covers the mistakes that grading found and not necessarily others."

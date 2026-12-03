@@ -8,6 +8,7 @@ checks_cover:
   - "Public dataset: each published record is searched for that business's own name words, domain, phone number and IDs, and the leak test searches every published file for every business's identifiers."
 
 not_measured:
+  - "Vendor detection accuracy. The site_vendors signal has not been hand-checked: no sample of its detections, or of the accounts where it found none, has been opened and compared with the live page. Its vendor list was drafted from web search, and the evidence page for each vendor has not been opened yet."
   - "Whether the top tiers are the best prospects. No human has labelled a sample and no outcome data exists for this vertical."
   - "Recall of discovery. There is no public register of these contractors to measure against; the list is whatever three Google Maps searches for one city returned, capped at 60 results each."
   - "Whether a contractor's Google Maps category is right. It is chosen by the business."

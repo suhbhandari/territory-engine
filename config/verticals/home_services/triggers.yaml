@@ -12,3 +12,11 @@ watch:
   - {column: vendor_field_service, label: "Field service, booking and dispatch vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
   - {column: vendor_calls_and_chat, label: "Call tracking and web chat vendor on website", require: {column: vendors_status, in: [detected, none_found]}, blank: none seen}
 ignore_values: ["site_unreachable", "robots_disallowed"]
+# The weekly Slack digest (make notify, src/notify.py). Posts real account names: send it
+# to a private channel only. `changes` are the trigger list's change types; add `what:`
+# (a list of labels) to post only those changes.
+notify:
+  header: Changes in the territory this week
+  tiers: [A, B]
+  changes: [changed, new account]
+  max_lines: 15

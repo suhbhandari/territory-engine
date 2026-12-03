@@ -6,14 +6,14 @@ Eight steps work today:
 
 1. **Discover** builds the account list for one metro and one vertical from two public sources: the national provider registry (NPPES) and Google Maps.
 2. **Backfill** looks up each registry-only account on Google Maps to fill in its website.
-3. **Enrich** looks up public signals for each account: job postings, website status, registration age, and a match against the state's list of licensed providers.
+3. **Enrich** looks up public signals for each account: job postings, website status, registration age, a match against the state's list of licensed providers, and which software vendors the account's own website links to or embeds.
 4. **Score** ranks and tiers the accounts using the vertical's rubric.
 5. **Brief** writes a one-page, source-linked brief for each top-tier account group.
 6. **Sequence** drafts a three-touch outreach sequence for each of those groups, built on the same facts.
 7. **Export** writes import-ready CSV files for the CRM and the sales engagement tool.
 8. **Public** builds the anonymized dataset, report card and cost summary that the demo site reads.
 
-Two more commands sit on top: `make triggers` lists what changed since the last saved run, and `make refresh` is the weekly routine. Both are built. Neither has been run on a weekly schedule yet (section 7 and `V2.md`).
+Three more commands sit on top: `make triggers` lists what changed since the last saved run, `make notify` turns that list into a short Slack message, and `make refresh` is the weekly routine. All three are built. None has been run on a weekly schedule yet, and `make notify` has not yet posted to a real channel (section 7 and `V2.md`).
 
 ## 1. Setup
 
@@ -62,8 +62,9 @@ Run in this order. Backfill and enrich read the file that discover writes.
 | any time | `make leak-test` | Searches every file in `site/` and `outputs/public/` for every account's name, address, phone, website, domain, careers URL and ID from `outputs/raw/`. Prints PASS or FAIL; never prints the values it finds. | `outputs/raw/`, `site/`, `outputs/public/`, and `outputs/raw/leak_allowlist.csv` if it exists | nothing |
 | any time | `make snapshot` | Copies the current run's private files (accounts, signals, scores, exclusions, exports, draft indexes) into `outputs/raw/runs/<date>/`, labelled by the date most signals were collected. Refuses to overwrite a different snapshot. Never deletes. | `outputs/raw/` | `outputs/raw/runs/<date>/` |
 | fresh run | `make fresh` | Snapshots the current run and moves its signals file into the snapshot (only after confirming the copy), then runs discover, backfill, enrich, score and export, so every account is re-found and every signal re-checked. Paid Google calls in discover, and in backfill for accounts not in the cache. About an hour, mostly enrich. Then rewrite the drafts (`make brief sequence`, then `--redo-failed`) and run `make public checks`. | as each step | as each step |
-| weekly | `make triggers` | Compares the latest saved run in `outputs/raw/runs/` with the current scored list on the columns in `triggers.yaml` (tier, hiring evidence, open-role range, hiring system, website responds, state licence). Lists changed accounts, new accounts and gone accounts, with the rubric criteria whose points moved and the date each side was collected. Changes that only mean a check could not run are not listed. Calls nothing external. | the latest folder in `outputs/raw/runs/`, `outputs/raw/accounts_scored.csv`, `triggers.yaml` | `outputs/raw/triggers.csv` (private) |
-| weekly | `make refresh` | Saves a copy of the current run, re-checks every signal, re-scores, writes the trigger list, rewrites only the briefs and sequences that are out of date, then exports, rebuilds the public copy and runs the checks. Paid model calls for the rewritten drafts only. Does not re-discover; `make fresh` does. The weekly and monthly rhythm is the Makefile's suggestion and has not been run on a schedule. | as each step | as each step |
+| weekly | `make triggers` | Compares the latest saved run in `outputs/raw/runs/` with the current scored list on the columns in `triggers.yaml` (tier, hiring evidence, open-role range, hiring system, website responds, state licence, and the vendors on the website by category). Lists changed accounts, new accounts and gone accounts, with the rubric criteria whose points moved and the date each side was collected. Changes that only mean a check could not run are not listed. Calls nothing external. | the latest folder in `outputs/raw/runs/`, `outputs/raw/accounts_scored.csv`, `triggers.yaml` | `outputs/raw/triggers.csv` (private) |
+| weekly | `make refresh` | Saves a copy of the current run, re-checks every signal, re-scores, writes the trigger list, rewrites only the briefs and sequences that are out of date, then exports, rebuilds the public copy, runs the checks and prints the Slack digest (`make refresh CONFIRM=1` posts it). Paid model calls for the rewritten drafts only. Does not re-discover; `make fresh` does. The weekly and monthly rhythm is the Makefile's suggestion and has not been run on a schedule. | as each step | as each step |
+| weekly | `make notify` | Turns the trigger list into one Slack message: one line per account in the tiers named in the `notify` block of `triggers.yaml`, with each change as "label: before → after" and a link to the account's website, capped at `max_lines`. A quiet week still posts one line saying so. A dry run that prints the message unless `CONFIRM=1`. The message carries real names, so the webhook must point at a private channel. | `outputs/raw/triggers.csv`, `outputs/raw/accounts_scored.csv`, `triggers.yaml`, `SLACK_WEBHOOK_URL` in `.env` | a Slack post (with `CONFIRM=1`) |
 | any time | `make stability` | Re-scores the current list with each rubric criterion's weight at half and at one and a half times, re-ranks, and prints how much of the top of the list is the same accounts afterwards. Reports it two ways: against a top group of the same size (the number to quote, because it isolates the order from the cut-off) and against the rubric's written cut-off scores. Reads the scored file only; calls nothing. | `outputs/raw/accounts_scored.csv`, `rubric.yaml` | prints; `--csv PATH` to save |
 | after a fresh run | `make recall` | Downloads the public register named by a signal in `signals.yaml`, keeps the records inside the metro's zip prefixes, and reports how many of them appear in the account list, using the same matching the signal uses. This is the only measure of what discovery MISSED. It is a floor: it counts only businesses the register lists, and a miss can mean the match failed rather than the account being absent. Needs network access to that register. | `signals.yaml`, the metro file, `outputs/raw/accounts_scored.csv` | prints; `outputs/private/recall_check.csv` (real names) |
 | any time | `make checks` | Runs `check-generic`, `test` and `leak-test` together. Run it before calling any change done. | | nothing |
@@ -85,6 +86,20 @@ Worth knowing:
 - **Websites that are not the account's own.** Backfill removes any website on a domain listed under `not_own_website_domains` in the vertical's `discovery.yaml` (state directories, licensing pages, listing sites), and any listed by entity ID in `outputs/raw/website_rejections.csv` (columns `entity_id`, `reason`; for a wrong match). Then run `make enrich`: the signals that read the website (`uses_website: true` in `signals.yaml`) re-run for those accounts only.
 - **Excluding accounts.** Two ways, both applied by `make score`. (1) Zips: list 5-digit zips under `exclude_zips` in the metro file. (2) By review: `outputs/raw/exclusions.csv` has columns `entity_id`, `name`, `decision`, `reason` (plus context columns). Put `exclude` in `decision` and a short reason; any other value keeps the account. The 2026-10-12 review checked 29 flagged names against the state's list of licensed providers (NYS DOH Health Facility General Information on health.data.ny.gov) and its `evidence` column says so. The file holds real names, so it stays in `outputs/raw/` and is never committed. Then re-run `make score`, `make export` and `make public`. Each left-out account is listed with its reason in `outputs/raw/accounts_excluded.csv`, and the report card counts them.
 - **Out-of-date text.** A saved brief or sequence is used only while its group still leads in a tier that gets text, its saved facts and their sources match what the code builds from the scored data now, and its text passes the checks as they are now. Otherwise it is out of date: export and `make public` leave it out, the report card counts it, and the next `make brief` or `make sequence` rewrites it (a paid call per item). Re-scoring after an exclusion, or tightening a check, can make text out of date.
+
+### Running it every week
+
+`make refresh` is meant to run once a week on the machine that holds the run, because `outputs/raw/` and the keys in `.env` live there and are not committed. A crontab line for Monday at 6am, posting the digest:
+
+```
+0 6 * * 1  cd /path/to/territory-engine && make refresh CONFIRM=1 >> outputs/raw/refresh.log 2>&1
+```
+
+Check the first two weeks by hand: the refresh makes paid model calls for rewritten drafts, and the first run after a new signal is added only sets its baseline (the trigger list skips a column the previous run did not have).
+
+### Adding the vendor signal to an existing run
+
+`site_vendors` was added after the 2026-10 runs. `make enrich` runs only the signals an account is missing, so on an existing run it reads each website once for vendors and leaves the other signals alone. It makes HTTP requests only, no paid calls, at about the pace of the careers check. Then run `make score triggers` as usual. If you push the private file to HubSpot (`SOURCE=raw`), run `make hubspot-setup` once first to create the Website Vendors property.
 
 ## 3. Adding a new metro
 
@@ -127,7 +142,7 @@ Files in the shipped vertical's folder today:
 | File | Purpose |
 |---|---|
 | `discovery.yaml` | Which sources to run and their parameters: registry category names to search and keep, and Google search phrases with `{city}` and `{state}` placeholders. Also the `backfill:` block: which fields to fill and the search text used to find an account's listing. |
-| `signals.yaml` | Which signals to run, the code module for each, how it runs (`mode: parallel` or `sequential`, and `delay` in seconds), and the keywords that sort job titles into role groups. |
+| `signals.yaml` | Which signals to run, the code module for each, how it runs (`mode: parallel` or `sequential`, and `delay` in seconds), the keywords that sort job titles into role groups, and the vendor list for `site_vendors` (categories, vendor host names, the link words that lead to login pages, and an evidence page for each vendor). |
 | `glossary.yaml` | Display labels. The public build reads `vertical_name` for the site title; the other keys (account types, buyer titles, pain points) are not read by any code yet. |
 | `rubric.yaml` | Scoring criteria, their weights, the rules that award points, and the tier cut-offs. |
 | `seller_context.md` | One paragraph describing what the seller offers. Inserted into both prompts, so edit it in one place. |
@@ -136,7 +151,7 @@ Files in the shipped vertical's folder today:
 | `export.yaml` | The export files: which rows and tiers each holds, its columns, and how merge fields are translated for the sending tool. |
 | `sequence.yaml`, `sequence_prompt.md`, `personas.yaml` | The touches in a sequence and their limits, the writing instructions, and the rules that pick which role a sequence is written for. |
 | `public.yaml` | Which signal columns the public build publishes, under what name, and in what form (copied, banded into ranges, or hidden); which become columns, the filter and sort options on the site, and the labels for their values; and the site's anonymization note and "how it works" lines for discover and enrich. |
-| `triggers.yaml` | Which columns the weekly trigger list watches, and values that mean "could not check". |
+| `triggers.yaml` | Which columns the weekly trigger list watches, and values that mean "could not check". A watched column can `require` a status column to show the check ran in both runs, and name what a blank means (`blank`). The `notify` block sets what the Slack digest posts. |
 
 
 To add a vertical, create the folder, write those files, and pass `VERTICAL=<name>` to the make targets (or `--vertical <name>` to each script), or change `config/defaults.yaml`. Each key under `sources:` in `discovery.yaml` must match a module in `src/sources/` (today `nppes` and `google_maps`). A source that does not exist yet is new code for a developer, and it must follow the shared `fetch(params, geo)` interface and stay generic.
@@ -193,6 +208,8 @@ Backfill is the larger cost: one request per registry-only account at the same t
 **Confirm current prices on Google's Maps Platform pricing page before relying on these numbers.** Tiers and free allowances change.
 
 ## 7. What is not built yet
+
+Built but not run on real accounts: the `site_vendors` signal (no detection counts or spot-check yet, and its vendor evidence pages have not been opened) and `make notify` (dry-run only so far). See `docs/spec-buying-signals.md`.
 
 Built but not proven: `make refresh` and `make triggers` (the only collections are 2026-10-09 and 2026-10-12 to 2026-10-13, so there is no week-over-week run) and the Monday playbook (`docs/monday-playbook.md`, a draft no sales team has used).
 

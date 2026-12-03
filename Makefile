@@ -1,4 +1,4 @@
-.PHONY: discover backfill enrich enrich-sample score brief brief-sample sequence sequence-sample export public site check-generic test leak-test checks snapshot fresh triggers refresh stability recall hubspot-setup push-hubspot agreement
+.PHONY: discover backfill enrich enrich-sample score brief brief-sample sequence sequence-sample export public site check-generic test leak-test checks snapshot fresh triggers refresh stability recall hubspot-setup push-hubspot agreement notify
 
 # Defaults come from config/defaults.yaml. Override for one run, for example:
 #   make score VERTICAL=<name> METRO=config/metro/<name>.yaml
@@ -106,9 +106,15 @@ agreement:
 triggers:
 	python3 src/triggers.py $(V)
 
+# The trigger list as a short Slack message (needs SLACK_WEBHOOK_URL in .env). A dry run
+# that prints the message unless CONFIRM=1. It carries real names: private channel only.
+notify:
+	python3 src/notify.py $(V) $(if $(CONFIRM),--confirm)
+
 # The weekly refresh: keep a copy of this run, re-check every signal, re-score, list what
-# changed, rewrite only the briefs and sequences whose facts changed, rebuild, check.
+# changed, rewrite only the briefs and sequences whose facts changed, rebuild, check, and
+# print the Slack digest (posted only with CONFIRM=1).
 # Paid model calls for the rewritten drafts. Run discover (make fresh) monthly instead.
 refresh:
 	python3 scripts/snapshot.py --fresh-signals
-	$(MAKE) enrich score triggers brief sequence export public checks
+	$(MAKE) enrich score triggers brief sequence export public checks notify

@@ -30,11 +30,11 @@ The shipped demo targets **home care, home health and hospice agencies in New Yo
 
 1. **Discover**: pull every matching organization from the national provider registry and Google Maps, merge duplicates, drop zips outside the territory.
 2. **Backfill**: find a website for registry-only accounts, accepting a match only on phone, or on zip plus a near-identical name. Every lookup is cached.
-3. **Enrich**: read each account's own website for a careers page, hiring system and open roles; check the site is live; read the registry enrollment date; match the account to the state's licensed-provider list. "Could not check" is recorded separately from "none found".
+3. **Enrich**: read each account's own website for a careers page, hiring system and open roles, and for links to the software vendors listed in config (scheduling, visit verification, payroll, training logins); check the site is live; read the registry enrollment date; match the account to the state's licensed-provider list. "Could not check" is recorded separately from "none found".
 4. **Score**: apply the rubric in `rubric.yaml`. Every point has a rule and a reason.
 5. **Brief and sequence**: code builds the facts; the model only arranges and phrases them. A code check fails any statement without a cited fact, with a number not in its cited facts, or with a capitalised word (a place, an organization, a job title) not in its cited facts.
 6. **Export and publish**: write the import files; build the anonymized public copy and run a leak test across every published file.
-7. **Refresh and triggers**: `make refresh` keeps a copy of the last run, re-checks every signal, re-scores and rewrites only the drafts whose facts changed. `make triggers` lists accounts whose tier, hiring evidence, open-role range, website or licence status moved since the last saved run. `docs/monday-playbook.md` is a draft of how a rep would use the list.
+7. **Refresh and triggers**: `make refresh` keeps a copy of the last run, re-checks every signal, re-scores and rewrites only the drafts whose facts changed. `make triggers` lists accounts whose tier, hiring evidence, open-role range, website, licence status or website vendors moved since the last saved run, and `make notify` posts the tier A and B changes to a private Slack channel as one short message. `docs/monday-playbook.md` is a draft of how a rep would use the list.
 
 ## Limits, stated plainly
 
@@ -47,6 +47,7 @@ The shipped demo targets **home care, home health and hospice agencies in New Yo
 - **One weekly refresh, not a history.** `make refresh` ran once, on 2026-10-22, about a week after the 2026-10-12 to 2026-10-13 collection: 15 of 1,501 accounts changed tier, the trigger list fired 55 events on 32 accounts, and 12 briefs and 12 sequences were rewritten. One pair is not a rate, part of the change may be noise (a website that did not answer one week), and no rep has said whether the triggers are worth acting on. The Monday playbook is a draft that no sales team has used.
 - **The second vertical is a sample, not a usable list.** It proves the config-not-code claim on 137 Phoenix contractors from three Google searches. Its main signal, hiring dispatchers or customer service staff, is readable for 6 of 137, so that list mostly ranks web presence and business type. There is no register to measure its recall against, and the site does not show it yet (its public files are in `outputs/public/phoenix-home_services/`).
 - **The licence check matches by name and phone only.** `not_found` means no match, not that the account is unlicensed: it may trade under another name. A spot check found 8 of 8 matches correct and 6 of 6 `not_found` accounts absent from the state list; that is 14 accounts, not a measured error rate. Accounts that are not home care providers may remain, mostly in the lower tiers.
+- **Vendor detection is built, not measured.** The `site_vendors` signal (added 2026-12-03) has passed its tests on made-up pages but has not run on the NYC list, so there is no detection count and no hand spot-check yet. Its vendor list was drafted from web search and its evidence pages have not been opened. When it runs, it shows only what an account's own website links to on the day checked. That is not a purchase, a contract or a renewal date, and most accounts have no website on file. The Slack digest has only been dry-run. `docs/spec-buying-signals.md` lists what proving both needs.
 - **Anonymization is not a guarantee.** Names, addresses, phones, websites, IDs and hiring systems are removed and counts are shown as ranges, but a combination of facts (city, number of locations, years registered) may still point to an account.
 
 The report card's "Not measured" section has the full list, and `outputs/public/project_review.md` is a full review of what this project does and does not prove.
@@ -73,6 +74,7 @@ make brief sequence                   # paid model calls
 make export public
 make checks                           # check-generic, tests, leak test
 make triggers                         # what changed since the last saved run
+make notify                           # the trigger list as a Slack message (dry run; CONFIRM=1 posts)
 make refresh                          # weekly: re-check signals, rewrite out-of-date drafts
 make fresh                            # monthly: save this run, re-discover, re-check everything
 make site                             # http://localhost:8000/site/

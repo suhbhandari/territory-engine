@@ -19,3 +19,11 @@ watch:
 # Changes in these columns from or to these values are not shown: they describe a check
 # that could not run, not a change at the account.
 ignore_values: ["site_unreachable", "robots_disallowed"]
+# The weekly Slack digest (make notify, src/notify.py). Posts real account names: send it
+# to a private channel only. `changes` are the trigger list's change types; add `what:`
+# (a list of labels) to post only those changes.
+notify:
+  header: Changes in the territory this week
+  tiers: [A, B]
+  changes: [changed, new account]
+  max_lines: 15

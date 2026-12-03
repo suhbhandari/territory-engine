@@ -2,6 +2,23 @@
 
 **How to start a Claude Code session on this:** "Read CLAUDE.md, V2.md and docs/spec-buying-signals.md. Work the items in order, P0 first. Stop at each checkpoint and show me the result before moving on. Respect the timeboxes: if an item runs past its box, stop, tell me, and we cut to its cut line."
 
+## Status (2026-12-03)
+
+Built in one session without access to the private run or the open web:
+
+| Item | State | What is left, and who does it |
+|---|---|---|
+| P0 | Vendor lists written: 10 vendors in 4 categories for the shipped vertical. Each has an evidence page found by web search. | **Suhaani:** open every evidence page (the session's network blocked them), fix any entry the page does not support, and set `evidence_opened: true`. Better still, swap a vendor's help page for a real business's page that shows the link. |
+| P1 | `src/signals/web.py` and `src/signals/site_vendors.py` built, registered in both verticals, with tests on made-up pages and one run against a local test site. Brief fact, export column and public hiding done. | **Suhaani's machine:** `make enrich` (it runs only the new signal on the existing run), then `make score public`. Hand-check 20 detections and 10 `none_found` accounts and record the counts. |
+| P2 | Vendor columns in `triggers.yaml`, unit-tested. Per-category columns only, not `vendors_found` as well, so one change fires once. A new generic `require` option skips a column unless both runs read the site. | The first vendor run is the baseline. A refresh at least a week later gives the first real count. |
+| P3 | Phoenix vendor list written (6 vendors in 2 categories), same evidence caveat. | Run on the Phoenix sample (`RUN=` as in Phase 10) and spot-check 10. |
+| P4 | `make notify` built and tested with Slack mocked; `make refresh` ends with it; crontab example in the runbook. | Add `SLACK_WEBHOOK_URL` for a private test channel, then `make notify CONFIRM=1` once. |
+| P5 | README, runbook, V2 and both `evals.yaml` updated to say built, not measured. | Replace "not measured" with the spot-check numbers once they exist. |
+
+`make checks` passed on this branch except the leak test, which needs `outputs/raw/` and so cannot run without the private files.
+
+---
+
 This is a new phase, not polish on Phase 10. It builds V2 items B1 to B3. It has two goals:
 
 1. Make the engine notice which software an account's website shows, and tell a rep when that changes.
@@ -70,7 +87,7 @@ The list is seller knowledge, so Suhaani owns it. Claude Code can propose entrie
 ## P2. Vendor changes in the trigger list (1 hour, then a wait)
 
 **Build:**
-- Add `vendors_found` and each `vendor_<category>` column to `triggers.yaml`, with labels worded per the rules above (for example "Scheduling vendor on website").
+- Add each `vendor_<category>` column to `triggers.yaml`, with labels worded per the rules above (for example "Scheduling vendor on website"). Not `vendors_found` as well, or one change would fire twice.
 - `vendors_status` values `site_unreachable` and `robots_disallowed` are already covered by `ignore_values`; check that this holds.
 - Unit test: two fixture runs where a vendor changes produce one trigger; a run where the site did not answer produces none.
 
